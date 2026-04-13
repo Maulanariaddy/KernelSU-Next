@@ -174,33 +174,6 @@ int ksu_handle_toolkit_reboot(int magic2, unsigned int cmd, void __user *arg)
             return -EFAULT;
         version_buf[sizeof(version_buf) - 1] = '\0';
 
-#if defined(CONFIG_KSU_SUSFS) && defined(CONFIG_KSU_SUSFS_SPOOF_UNAME)
-        extern bool is_susfs_uname_set;
-        if (is_susfs_uname_set && (strcmp(release_buf, "default") || strcmp(version_buf, "default"))) {
-            pr_info("susfs: SuSFS uname active, blocking toolkit apply\n");
-            return -EBUSY;
-        }
-#endif
-
-        if (toolkit_orig_release[0] == '\0') {
-            struct new_utsname *u_curr = utsname();
-            // we save current version as the original before modifying
-            strscpy(toolkit_orig_release, u_curr->release, sizeof(toolkit_orig_release));
-            strscpy(toolkit_orig_version, u_curr->version, sizeof(toolkit_orig_version));
-        }
-
-        // so user can reset
-        if (!strcmp(release_buf, "default") || !strcmp(version_buf, "default")) {
-            memcpy(release_buf, toolkit_orig_release, sizeof(release_buf));
-            memcpy(version_buf, toolkit_orig_version, sizeof(version_buf));
-        }
-
-        struct new_utsname *u = utsname();
-        down_write(&uts_sem);
-        strscpy(u->release, release_buf, sizeof(u->release));
-        strscpy(u->version, version_buf, sizeof(u->version));
-        up_write(&uts_sem);
-
         // we write our confirmation on **
         if (copy_to_user(arg, &reply, sizeof(reply)))
             return -EFAULT;
